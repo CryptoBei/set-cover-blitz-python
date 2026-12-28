@@ -10,7 +10,9 @@ packing bound and a largest-subsets size bound give a lower bound.
 If they differ, an iterative-deepening depth-first search checks
 cover sizes from the lower bound upward, branching on a least-covered
 uncovered element with exclusion branches (take a subset covering it,
-banning the earlier alternatives), pruned by the same bounds.
+banning the earlier alternatives), pruned by the same bounds.  With two
+subsets left the search checks directly whether one more subset covers
+the remainder instead of recursing.
 """
 import os
 import sys
@@ -262,8 +264,19 @@ def solve(U, masks):
                 seen_masks.append(mr)
                 if mr == rem:
                     return True
-                if left > 1 and dfs(rem & ~m, avail & ~banned & ~bit,
-                                    left - 1):
+                if left == 2:
+                    # One more subset must cover the rest; it has to
+                    # contain the first uncovered element and must not
+                    # be banned in this branch.  Checking directly
+                    # avoids a recursive call at the deepest level.
+                    rem2 = rem & ~m
+                    f = (rem2 & -rem2).bit_length() - 1
+                    for bit2, m2 in elem_cands[f]:
+                        if (avail & bit2 and not banned & bit2
+                                and bit2 != bit and m2 & rem2 == rem2):
+                            return True
+                elif left > 2 and dfs(rem & ~m, avail & ~banned & ~bit,
+                                      left - 1):
                     return True
             banned |= bit
         return False
